@@ -152,8 +152,8 @@ ehthumbs.db
 Thumbs.db
 
 # Project specific
-data/raw/
-data/processed/
+#data/raw/
+#data/processed/
 *.csv
 *.parquet
 *.zip
