@@ -1,0 +1,86 @@
+{
+  "tables": [
+    {
+      "table": "customers",
+      "rows": 99441,
+      "columns": 5,
+      "duplicate_rows": 0,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    },
+    {
+      "table": "orders",
+      "rows": 99441,
+      "columns": 8,
+      "duplicate_rows": 0,
+      "missing_cells": 4908,
+      "missing_pct": 0.6169
+    },
+    {
+      "table": "order_items",
+      "rows": 112650,
+      "columns": 7,
+      "duplicate_rows": 0,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    },
+    {
+      "table": "payments",
+      "rows": 103886,
+      "columns": 5,
+      "duplicate_rows": 0,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    },
+    {
+      "table": "reviews",
+      "rows": 99224,
+      "columns": 7,
+      "duplicate_rows": 0,
+      "missing_cells": 145903,
+      "missing_pct": 21.0063
+    },
+    {
+      "table": "products",
+      "rows": 32951,
+      "columns": 9,
+      "duplicate_rows": 0,
+      "missing_cells": 2448,
+      "missing_pct": 0.8255
+    },
+    {
+      "table": "category_translation",
+      "rows": 71,
+      "columns": 2,
+      "duplicate_rows": 0,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    },
+    {
+      "table": "sellers",
+      "rows": 3095,
+      "columns": 4,
+      "duplicate_rows": 0,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    },
+    {
+      "table": "geolocation",
+      "rows": 1000163,
+      "columns": 5,
+      "duplicate_rows": 261831,
+      "missing_cells": 0,
+      "missing_pct": 0.0
+    }
+  ],
+  "date_min": "2016-09-04 21:15:19",
+  "date_max": "2018-10-17 17:30:18",
+  "orders": 99441,
+  "customers_unique": 96096,
+  "customer_ids": 99441,
+  "one_order_customer_share": 0.9688,
+  "delivered_share": 0.9702,
+  "median_order_value": 105.29,
+  "top_category": "bed_bath_table",
+  "top_state": "SP"
+}
