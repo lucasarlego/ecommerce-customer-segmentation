@@ -152,16 +152,20 @@ ehthumbs.db
 Thumbs.db
 
 # Project specific
-data/raw/
-data/processed/
+#data/raw/
+#data/processed/
 *.csv
 *.parquet
 *.zip
 *.gz
 *.7z
 outputs/
-mlruns/
+/mlruns/
+reports/mlruns/
+reports/mlflow.db
 
+# Private workspace (local only, not for GitHub)
+.workspace/
 
 # Documentation
 Projeto AV2 - Guia de Desenvolvimento.pdf
