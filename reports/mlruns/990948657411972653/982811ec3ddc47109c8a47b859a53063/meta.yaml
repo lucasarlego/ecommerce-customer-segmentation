@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/jpjac/OneDrive/Documentos/Faculdade/Trabalhos/DT/ecommerce-customer-segmentation/reports/mlruns/990948657411972653/982811ec3ddc47109c8a47b859a53063/artifacts
+end_time: 1779567020813
+entry_point_name: ''
+experiment_id: '990948657411972653'
+lifecycle_stage: active
+run_id: 982811ec3ddc47109c8a47b859a53063
+run_name: kmeans_k_5
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779567020641
+status: 3
+tags: []
+user_id: jpjac
