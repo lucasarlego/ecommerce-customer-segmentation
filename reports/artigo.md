@@ -2,7 +2,7 @@
 
 **Autores:**
 Fabio Seijii Ura — fabio.ura.24993@aluno.facape.br
-João Pedro Jacó Leite
+João Pedro Jacó Leite — joao.j.leite.25336@aluno.facape.br
 Lucas Arlégo Tavares Cavalcanti — lucas.cavalcanti.22623@aluno.facape.br
 Maria Clara Marques Lins de Souza e Silva — maria.lins.25425@aluno.facape.br
 
@@ -36,11 +36,15 @@ A solucao beneficia a equipe de marketing, que pode direcionar campanhas por seg
 **Qualidade dos dados:** a tabela de clientes possui valores ausentes em campos de localizacao (< 1%). Pedidos cancelados ou sem entrega confirmada (2,98% do total) foram excluidos da modelagem. A base de geolocalizacao, com 1.000.163 linhas e duplicatas por CEP, foi analisada na EDA mas nao utilizada como feature de modelagem para evitar ruido. Nomes de produtos nao estao disponibilizados no dataset publico (foram anonimizados); produtos sao identificados por `product_id` e categoria.
 
 **Achados EDA:**
-- **96,88% dos clientes tem apenas 1 pedido** — principal restricao do dataset.
+- **96,95% dos clientes tem apenas 1 pedido** — principal restricao do dataset.
 - Categoria mais comprada: `bed_bath_table`; estado com mais clientes: SP.
 - Pagamento predominante: cartao de credito (73,9%).
 - Review medio: 4,09 (escala 1–5); 97,02% dos pedidos entregues com sucesso.
 - Valor mediano por pedido (preco + frete): R$ 105,29.
+
+A distribuicao de frequencia de compras comprova a restricao estrutural do dataset: dos 95.420 clientes unicos com pedidos entregues, 92.507 (96,95%) realizaram exatamente 1 pedido. Apenas 2.673 clientes (2,80%) fizeram 2 pedidos, e menos de 0,25% fizeram 3 ou mais. Essa assimetria extrema torna inviavel a filtragem colaborativa individual e motiva a abordagem por segmentos adotada neste trabalho.
+
+![Distribuicao de frequencia de compras por cliente — pizza e barras com percentuais](figures/purchase_frequency_distribution.png)
 
 Essas descobertas motivaram a escolha do modelo de segmentacao em vez de collaborative filtering e guiaram a selecao de features.
 
