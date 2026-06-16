@@ -6,6 +6,7 @@ VENV   := .venv
 help:
 	@echo "Comandos disponiveis:"
 	@echo "  make install      Cria venv e instala dependencias"
+	@echo "  make download     Baixa os CSVs do Kaggle para data/raw/"
 	@echo "  make run          Executa o pipeline completo (EDA → features → modelo → API)"
 	@echo "  make api          Sobe a API FastAPI em localhost:8000"
 	@echo "  make test         Executa a suite de testes com pytest"
@@ -18,6 +19,9 @@ install:
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -e ".[dev]"
 	@echo "Ambiente pronto. Ative com: source $(VENV)/bin/activate"
+
+download:
+	$(VENV)/bin/python data/download_dataset.py
 
 run:
 	$(VENV)/bin/python -m src.main
@@ -32,7 +36,11 @@ docker-build:
 	docker build -t olist-segmentation:latest .
 
 docker-run:
-	docker run --rm -p 8000:8000 olist-segmentation:latest
+	docker run --rm -p 8000:8000 \
+		-v $(PWD)/data/raw:/app/data/raw \
+		-v $(PWD)/data/processed:/app/data/processed \
+		-v $(PWD)/models:/app/models \
+		olist-segmentation:latest
 
 mlflow-ui:
-	$(VENV)/bin/mlflow ui --backend-store-uri reports/mlruns --port 5000
+	$(VENV)/bin/mlflow ui --backend-store-uri sqlite:///reports/mlflow.db --port 5000

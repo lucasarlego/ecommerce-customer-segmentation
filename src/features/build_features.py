@@ -7,7 +7,9 @@ import pandas as pd
 from src.config import (
     DATA_PROCESSED,
     REFERENCE_DATE_BUFFER_DAYS,
-    REPORTS_DIR,
+    REPORTS_DATA_DIR,
+    REPORTS_METRICS_DIR,
+    REPORTS_PHASES_DIR,
     TOP_N_CATEGORIES,
     ensure_project_dirs,
 )
@@ -78,8 +80,8 @@ def write_feature_report(features: pd.DataFrame, top_categories: list[str]) -> N
         "frequency_mean": float(features["frequency"].mean()),
         "monetary_median": float(features["monetary"].median()),
     }
-    numeric.describe().T.to_csv(REPORTS_DIR / "feature_summary.csv")
-    (REPORTS_DIR / "feature_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    numeric.describe().T.to_csv(REPORTS_DATA_DIR / "feature_summary.csv")
+    (REPORTS_METRICS_DIR / "feature_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     report = f"""# 04 - Feature Engineering
 
 ## Objetivo
@@ -108,7 +110,7 @@ Criar uma linha por `customer_unique_id` com RFM, perfil de categoria, avaliacao
 - `reports/feature_summary.csv`
 - `reports/feature_metrics.json`
 """
-    (REPORTS_DIR / "04_feature_engineering.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "04_feature_engineering.md").write_text(report, encoding="utf-8")
 
 
 def main() -> None:

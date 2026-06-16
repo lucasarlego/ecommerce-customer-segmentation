@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from src.config import DATA_PROCESSED, DATA_RAW, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, DATA_RAW, REPORTS_METRICS_DIR, REPORTS_PHASES_DIR, ensure_project_dirs
 
 
 def read_raw(name: str) -> pd.DataFrame:
@@ -61,7 +61,7 @@ def write_preparation_report(df: pd.DataFrame) -> None:
         "categories": int(df["product_category_name_english"].nunique()),
         "missing_customer_unique_id": int(df["customer_unique_id"].isna().sum()),
     }
-    (REPORTS_DIR / "data_preparation_metrics.json").write_text(
+    (REPORTS_METRICS_DIR / "data_preparation_metrics.json").write_text(
         json.dumps(metrics, indent=2), encoding="utf-8"
     )
     report = f"""# 03 - Data Preparation
@@ -94,7 +94,7 @@ Construir a base analitica relacional em nivel de item de pedido, preservando `c
 - `data/processed/olist_analytical_dataset.csv`
 - `reports/data_preparation_metrics.json`
 """
-    (REPORTS_DIR / "03_data_preparation.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "03_data_preparation.md").write_text(report, encoding="utf-8")
 
 
 def main() -> None:

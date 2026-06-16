@@ -1,7 +1,0 @@
-{
-  "eligible_customers": 2801,
-  "evaluated_customers": 1000,
-  "precision_at_10": 0.0068,
-  "hit_rate_at_10": 0.065,
-  "top_n": 10
-}

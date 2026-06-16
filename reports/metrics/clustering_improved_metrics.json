@@ -1,0 +1,130 @@
+{
+  "best_model": "KMeans",
+  "best_k": 5,
+  "best_silhouette_score": 0.3253358328876542,
+  "baseline_silhouette": 0.1649,
+  "improved_vs_baseline": true,
+  "mlflow_successful_runs": 16,
+  "features_used": [
+    "recency",
+    "frequency",
+    "monetary",
+    "avg_review_score",
+    "avg_freight_ratio"
+  ],
+  "transform": "log1p+standard",
+  "experiments": [
+    {
+      "model": "KMeans",
+      "k": 3,
+      "silhouette_score": 0.23894007893036692,
+      "davies_bouldin_index": 1.3024743387158202,
+      "inertia": 300041.04381130286
+    },
+    {
+      "model": "KMeans",
+      "k": 4,
+      "silhouette_score": 0.29078607761217706,
+      "davies_bouldin_index": 1.1099092749739565,
+      "inertia": 238971.32036942343
+    },
+    {
+      "model": "KMeans",
+      "k": 5,
+      "silhouette_score": 0.3253358328876542,
+      "davies_bouldin_index": 0.9535834235607679,
+      "inertia": 192825.65814313147
+    },
+    {
+      "model": "KMeans",
+      "k": 6,
+      "silhouette_score": 0.30122127717911146,
+      "davies_bouldin_index": 0.9446692946579819,
+      "inertia": 163927.43459477392
+    },
+    {
+      "model": "KMeans",
+      "k": 7,
+      "silhouette_score": 0.2771582421861614,
+      "davies_bouldin_index": 0.9914637512195111,
+      "inertia": 149671.91208373482
+    },
+    {
+      "model": "KMeans",
+      "k": 8,
+      "silhouette_score": 0.26690766594272824,
+      "davies_bouldin_index": 1.0932340178496056,
+      "inertia": 140570.2558240028
+    },
+    {
+      "model": "KMeans",
+      "k": 9,
+      "silhouette_score": 0.2550787663794361,
+      "davies_bouldin_index": 1.1051033535502122,
+      "inertia": 131619.78320200538
+    },
+    {
+      "model": "KMeans",
+      "k": 10,
+      "silhouette_score": 0.24577740452521293,
+      "davies_bouldin_index": 1.1197755730279062,
+      "inertia": 123609.93925976152
+    },
+    {
+      "model": "KMeans",
+      "k": 11,
+      "silhouette_score": 0.2486775737444259,
+      "davies_bouldin_index": 1.1252742263997126,
+      "inertia": 117243.76760759225
+    },
+    {
+      "model": "KMeans",
+      "k": 12,
+      "silhouette_score": 0.24797933327243937,
+      "davies_bouldin_index": 1.0375633313026866,
+      "inertia": 109242.15543447294
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 3,
+      "silhouette_score": 0.28689038629839936,
+      "davies_bouldin_index": 1.5001208303558677,
+      "bic": -162696.34319406626
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 4,
+      "silhouette_score": 0.20244580729055187,
+      "davies_bouldin_index": 1.4945086184223433,
+      "bic": -765909.2199546177
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 5,
+      "silhouette_score": 0.1228639744992698,
+      "davies_bouldin_index": 2.1006630235341386,
+      "bic": -974822.898760895
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 6,
+      "silhouette_score": 0.16075489168996354,
+      "davies_bouldin_index": 1.9130709536875319,
+      "bic": -1019212.1326533911
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 7,
+      "silhouette_score": 0.12614223819626352,
+      "davies_bouldin_index": 2.256892700219754,
+      "bic": -1072395.4469891717
+    },
+    {
+      "model": "GaussianMixture",
+      "k": 8,
+      "silhouette_score": 0.036760761093369954,
+      "davies_bouldin_index": 2.3884455954051544,
+      "bic": -1209688.7207077632
+    }
+  ]
+}

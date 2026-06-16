@@ -4,7 +4,7 @@ Projeto academico de Ciencia de Dados Aplicada (AV2) usando CRISP-DM completo so
 
 **Objetivo:** segmentar 96.096 clientes com RFM + clustering nao supervisionado e recomendar produtos por similaridade dentro de cada segmento, expondo os resultados via API REST.
 
-**Resultado principal:** K-Means com `k=8`, Silhouette `0,165`, Davies-Bouldin `1,555`. Hit Rate@10 de recomendacao: `0,065` em 1.000 clientes avaliados.
+**Resultado principal:** clustering melhorado com log1p + 5 features RFM-core atingiu K-Means k=5, Silhouette 0,325 (+97% sobre o baseline). Hit Rate@10 de recomendacao: 0,024 em 1.000 clientes avaliados.
 
 ---
 
@@ -12,25 +12,28 @@ Projeto academico de Ciencia de Dados Aplicada (AV2) usando CRISP-DM completo so
 
 ```
 ├── data/
-│   ├── download_dataset.py   # Script de aquisicao (Kaggle CLI)
-│   ├── raw/                  # CSVs originais (nao versionados)
-│   └── processed/            # Features e segmentos gerados
+│   ├── download_dataset.py        # Script de aquisicao (Kaggle CLI)
+│   ├── raw/                       # CSVs originais (nao versionados)
+│   └── processed/                 # Features e segmentos gerados
 ├── notebooks/
-│   └── 01_eda_exploratorio.ipynb   # EDA interativo
+│   └── 01_eda_exploratorio.ipynb  # EDA interativo
 ├── src/
-│   ├── main.py               # Orquestrador do pipeline
-│   ├── config.py             # Caminhos e constantes
-│   ├── api/app.py            # API FastAPI
-│   ├── data/                 # EDA e ingestao
-│   ├── features/             # Feature engineering RFM
-│   └── models/               # Clustering, recomendador, monitoramento
-├── models/                   # Artefatos serializados (*.joblib)
+│   ├── main.py                    # Orquestrador do pipeline
+│   ├── config.py                  # Caminhos e constantes
+│   ├── api/app.py                 # API FastAPI
+│   ├── data/                      # EDA e ingestao
+│   ├── features/                  # Feature engineering RFM
+│   └── models/                    # Clustering, recomendador, monitoramento
+├── models/                        # Artefatos serializados (*.joblib, *.npy)
 ├── reports/
 │   ├── artigo.md / artigo.pdf
 │   ├── slides.md / slides.pdf
-│   ├── figures/              # Graficos gerados pelo pipeline
-│   └── mlruns/               # Experimentos MLflow
-├── tests/                    # Suite de testes
+│   ├── figures/                   # Graficos gerados pelo pipeline
+│   ├── phases/                    # Relatorios por etapa CRISP-DM
+│   ├── metrics/                   # JSONs de metricas por etapa
+│   ├── data/                      # CSVs de diagnostico e experimentos
+│   └── mlflow.db                  # Banco SQLite do MLflow (nao versionado)
+├── tests/                         # Suite de testes (22 casos)
 ├── Dockerfile
 ├── Makefile
 └── pyproject.toml
@@ -42,18 +45,14 @@ Projeto academico de Ciencia de Dados Aplicada (AV2) usando CRISP-DM completo so
 
 ### Com Makefile (recomendado)
 
-> **Pre-requisito da API:** os endpoints `/segment` e `/recommend` dependem dos dados
-> processados gerados por `make run`. Execute os passos 2 e 3 antes de subir a API.
-
 ```bash
 # 1. Instalar dependencias
 make install
 
 # 2. Baixar o dataset Olist (requer kaggle CLI configurado)
-python data/download_dataset.py
+make download
 
 # 3. Executar pipeline completo (EDA → features → modelo → recomendador)
-#    Gera os arquivos em data/processed/ que a API precisa
 make run
 
 # 4. Subir a API
@@ -88,58 +87,89 @@ python -m venv .venv
 ### Via Docker
 
 ```bash
-docker build -t olist-segmentation .
-docker run --rm -p 8000:8000 olist-segmentation
+# Build da imagem (requer make run antes para gerar models/ e data/processed/)
+make docker-build
+
+# Sobe o container com volumes montados (necessario para treinamento e serving)
+make docker-run
 ```
+
+> O `make docker-run` monta `data/raw/`, `data/processed/` e `models/` como volumes.
+> Isso permite que o endpoint `POST /train` re-treine o modelo de dentro do container
+> e que os novos artefatos sejam persistidos no host.
 
 ---
 
 ## API
 
-Apos subir a API em `http://localhost:8000`:
+Apos subir a API em `http://localhost:8000`. Documentacao interativa disponivel em `/docs`.
 
-| Endpoint | Descricao |
-|----------|-----------|
-| `GET /health` | Status da API |
-| `GET /segment/{customer_unique_id}` | Retorna cluster e rotulo do segmento |
-| `GET /recommend/{customer_unique_id}?top_n=10` | Lista top-N produtos recomendados |
+### Infra
+
+| Endpoint | Metodo | Descricao |
+|---|---|---|
+| `/health` | GET | Status da API |
+
+### Segmentacao
+
+| Endpoint | Metodo | Descricao |
+|---|---|---|
+| `/segments` | GET | Lista todos os segmentos com cluster_id, rotulo e contagem de clientes |
+| `/segment/{customer_unique_id}` | GET | Retorna cluster_id e rotulo de um cliente |
+
+### Recomendacao
+
+| Endpoint | Metodo | Descricao |
+|---|---|---|
+| `/recommend/{customer_unique_id}` | GET | Top-N produtos por similaridade de perfil (individual) |
+| `/recommend/segment/{cluster_id}` | GET | Top-N produtos mais populares do segmento (em lote) |
+
+### Treinamento
+
+| Endpoint | Metodo | Descricao |
+|---|---|---|
+| `/train` | POST | Dispara o pipeline completo em background (~4min30s) |
+| `/train/status/{job_id}` | GET | Acompanha o progresso e retorna metricas ao final |
+| `/train` | GET | Lista todos os jobs de treinamento da sessao |
 
 ---
 
 ## Resultados principais
+
+| Metrica | Baseline | Melhorado |
+|---------|----------|-----------|
+| Algoritmo | K-Means | K-Means |
+| Features | 30 (RFM + categoria + pagamento) | 5 (RFM-core com log1p) |
+| Melhor k | 8 | 5 |
+| Silhouette Score | 0,165 | **0,325** (+97%) |
+| Davies-Bouldin | 1,555 | — |
+| Experimentos MLflow | 6 | 16 |
 
 | Metrica | Valor |
 |---------|-------|
 | Clientes unicos | 96.096 |
 | Clientes com 1 pedido apenas | 96,88% |
 | Clientes modelados | 93.358 |
-| Melhor k (K-Means) | 8 |
-| Silhouette Score | 0,165 |
-| Davies-Bouldin Index | 1,555 |
-| Precision@10 (recomendacao) | 0,0068 |
-| Hit Rate@10 (recomendacao) | 0,065 |
-| Experimentos MLflow | 6 (k=3..8) |
+| Segmentos finais | 5 |
+| Precision@10 (recomendacao) | 0,0024 |
+| Hit Rate@10 (recomendacao) | 0,024 |
 
 ---
 
-## Relatorios
+## Relatorios CRISP-DM
 
-Os relatorios numerados em `reports/` cobrem cada etapa do CRISP-DM:
+Os relatorios em `reports/phases/` cobrem cada etapa da metodologia:
 
-- `01_business_understanding.md` — Problema e criterios de sucesso
-- `02_eda_data_understanding.md` — Distribuicoes e qualidade dos dados
-- `03_data_preparation.md` — Joins e limpeza
-- `04_feature_engineering.md` — RFM e features de categoria
-- `05_modeling_clustering.md` — K-Means, experimentos, segmentos
-- `06_recommendation.md` — KNN, validacao offline
-- `07_api_deployment_monitoring.md` — FastAPI e drift mensal
-- `08_outliers_dimensionality.md` — Estudo diagnostico (PCA, log-transform)
-
----
-
-## Nota tecnica sobre qualidade do clustering
-
-A separacao dos clusters e moderada (Silhouette 0,165) — reflexo direto de 96,88% dos clientes terem apenas um pedido. Um estudo diagnostico em `reports/08_outliers_dimensionality.md` testou PCA, log-transform e remocao de outliers; a baseline com k=8 foi mantida como melhor configuracao equilibrada.
+| Arquivo | Etapa |
+|---|---|
+| `01_business_understanding.md` | Problema e criterios de sucesso |
+| `02_eda_data_understanding.md` | Distribuicoes e qualidade dos dados |
+| `03_data_preparation.md` | Joins e limpeza |
+| `04_feature_engineering.md` | RFM e features de categoria |
+| `05_modeling_clustering.md` | K-Means, experimentos, segmentos |
+| `06_recommendation.md` | KNN, validacao offline |
+| `07_api_deployment_monitoring.md` | FastAPI e drift mensal |
+| `08_outliers_dimensionality.md` | Estudo diagnostico (PCA, log-transform) |
 
 ---
 

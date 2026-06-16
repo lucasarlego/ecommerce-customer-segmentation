@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from src.config import DATA_PROCESSED, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, REPORTS_DATA_DIR, REPORTS_METRICS_DIR, REPORTS_PHASES_DIR, ensure_project_dirs
 
 
 def build_drift_report() -> dict[str, object]:
@@ -34,14 +34,14 @@ def build_drift_report() -> dict[str, object]:
     monthly_summary["recency_mean_delta_vs_baseline"] = monthly_summary["recency_mean"] - baseline["recency_mean"]
     monthly_summary["monetary_mean_delta_vs_baseline"] = monthly_summary["monetary_mean"] - baseline["monetary_mean"]
 
-    monthly_summary.to_csv(REPORTS_DIR / "monitoring_monthly_feature_drift.csv")
+    monthly_summary.to_csv(REPORTS_DATA_DIR / "monitoring_monthly_feature_drift.csv")
     metrics = {
         "months": int(len(monthly_summary)),
         "baseline_months": int(min(3, len(monthly_summary))),
         "max_abs_recency_delta": float(monthly_summary["recency_mean_delta_vs_baseline"].abs().max()),
         "max_abs_monetary_delta": float(monthly_summary["monetary_mean_delta_vs_baseline"].abs().max()),
     }
-    (REPORTS_DIR / "monitoring_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (REPORTS_METRICS_DIR / "monitoring_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     write_monitoring_report(metrics, monthly_summary)
     return metrics
 
@@ -80,7 +80,7 @@ O script compara distribuicoes mensais de `recency`, `monetary` e `frequency`. A
 - `reports/monitoring_monthly_feature_drift.csv`
 - `reports/monitoring_metrics.json`
 """
-    (REPORTS_DIR / "07_api_deployment_monitoring.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "07_api_deployment_monitoring.md").write_text(report, encoding="utf-8")
 
 
 if __name__ == "__main__":

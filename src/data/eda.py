@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-from src.config import DATA_RAW, FIGURES_DIR, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_RAW, FIGURES_DIR, REPORTS_DATA_DIR, REPORTS_METRICS_DIR, REPORTS_PHASES_DIR, ensure_project_dirs
 
 
 CSV_FILES = {
@@ -123,8 +123,8 @@ def run_eda() -> dict[str, object]:
 
     profile = _table_profile(tables)
     missing = _missing_by_column(tables)
-    profile.to_csv(REPORTS_DIR / "eda_table_profile.csv", index=False)
-    missing.to_csv(REPORTS_DIR / "eda_missing_by_column.csv", index=False)
+    profile.to_csv(REPORTS_DATA_DIR / "eda_table_profile.csv", index=False)
+    missing.to_csv(REPORTS_DATA_DIR / "eda_missing_by_column.csv", index=False)
 
     status_counts = orders["order_status"].value_counts()
     state_counts = customers["customer_state"].value_counts().head(15)
@@ -133,9 +133,9 @@ def run_eda() -> dict[str, object]:
     payment_counts = payments["payment_type"].value_counts()
     review_counts = reviews["review_score"].value_counts().sort_index()
 
-    status_counts.to_csv(REPORTS_DIR / "eda_order_status.csv")
-    monthly_orders.to_csv(REPORTS_DIR / "eda_orders_by_month.csv")
-    top_categories.to_csv(REPORTS_DIR / "eda_top_categories.csv")
+    status_counts.to_csv(REPORTS_DATA_DIR / "eda_order_status.csv")
+    monthly_orders.to_csv(REPORTS_DATA_DIR / "eda_orders_by_month.csv")
+    top_categories.to_csv(REPORTS_DATA_DIR / "eda_top_categories.csv")
 
     _save_bar(status_counts, "Order status distribution", "Status", "Orders", FIGURES_DIR / "order_status.png")
     _save_bar(state_counts, "Top customer states", "State", "Customers", FIGURES_DIR / "customers_by_state.png")
@@ -160,7 +160,7 @@ def run_eda() -> dict[str, object]:
         "top_state": str(state_counts.index[0]),
     }
 
-    (REPORTS_DIR / "eda_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (REPORTS_METRICS_DIR / "eda_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     write_eda_report(metrics, profile, missing, top_categories, status_counts, payment_counts, review_counts)
     return metrics
 
@@ -222,7 +222,7 @@ A base tem volume suficiente para segmentacao por RFM e perfil de categoria. A a
 - `reports/eda_metrics.json`
 - `reports/figures/*.png`
 """
-    (REPORTS_DIR / "02_eda_data_understanding.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "02_eda_data_understanding.md").write_text(report, encoding="utf-8")
 
 
 if __name__ == "__main__":

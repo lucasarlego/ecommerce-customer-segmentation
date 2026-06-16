@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 
-from src.config import DATA_PROCESSED, MODELS_DIR, RANDOM_STATE, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, MODELS_DIR, RANDOM_STATE, REPORTS_METRICS_DIR, REPORTS_PHASES_DIR, ensure_project_dirs
 
 
 def _load_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray]:
@@ -49,7 +49,7 @@ def train_recommender() -> dict[str, object]:
     joblib.dump(knn, MODELS_DIR / "knn.joblib")
 
     metrics = evaluate_recommender(features, segments, analytical, x_scaled, knn, top_n=10)
-    (REPORTS_DIR / "recommendation_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (REPORTS_METRICS_DIR / "recommendation_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     write_recommendation_report(metrics)
     print(json.dumps(metrics, indent=2))
     return metrics
@@ -114,6 +114,53 @@ def recommend_for_customer(
         .head(top_n)
     )
     return scored.to_dict(orient="records")
+
+
+def _product_display_name(row: pd.Series) -> str:
+    category = str(row.get("product_category_name_english", "unknown")).replace("_", " ").title()
+    weight = row.get("product_weight_g")
+    length = row.get("product_length_cm")
+    height = row.get("product_height_cm")
+    width = row.get("product_width_cm")
+    if pd.notna(weight) and pd.notna(length):
+        return f"{category} · {int(weight)}g · {int(length)}×{int(width)}×{int(height)}cm"
+    return f"{category} #{str(row['product_id'])[:8]}"
+
+
+def recommend_for_segment(cluster_id: int, top_n: int = 10) -> list[dict[str, object]]:
+    from src.config import DATA_RAW
+    product_index = pd.read_csv(DATA_PROCESSED / "product_recommendation_index.csv")
+    segments = pd.read_csv(DATA_PROCESSED / "customer_segments.csv")
+
+    valid_ids = segments["cluster_id"].unique().tolist()
+    if cluster_id not in valid_ids:
+        return []
+
+    products_raw = pd.read_csv(DATA_RAW / "olist_products_dataset.csv")[
+        ["product_id", "product_weight_g", "product_length_cm", "product_height_cm", "product_width_cm"]
+    ]
+
+    candidates = (
+        product_index[product_index["cluster_id"].eq(cluster_id)]
+        .sort_values(["purchase_count", "gross_value"], ascending=False)
+        .head(top_n)
+        .merge(products_raw, on="product_id", how="left")
+    )
+    candidates["product_name"] = candidates.apply(_product_display_name, axis=1)
+    return (
+        candidates[["product_id", "product_name", "purchase_count", "gross_value"]]
+        .to_dict(orient="records")
+    )
+
+
+def list_segments() -> list[dict[str, object]]:
+    segments = pd.read_csv(DATA_PROCESSED / "customer_segments.csv")
+    return (
+        segments.groupby(["cluster_id", "segment_label"], as_index=False)
+        .agg(customer_count=("customer_unique_id", "count"))
+        .sort_values("cluster_id")
+        .to_dict(orient="records")
+    )
 
 
 def _recommend_from_context(
@@ -247,7 +294,7 @@ Como a maioria dos clientes tem apenas um pedido, as metricas offline sao natura
 - `data/processed/product_recommendation_index.csv`
 - `reports/recommendation_metrics.json`
 """
-    (REPORTS_DIR / "06_recommendation.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "06_recommendation.md").write_text(report, encoding="utf-8")
 
 
 if __name__ == "__main__":

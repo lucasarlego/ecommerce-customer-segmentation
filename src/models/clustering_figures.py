@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 
-from src.config import DATA_PROCESSED, FIGURES_DIR, MODELS_DIR, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, FIGURES_DIR, MODELS_DIR, REPORTS_DATA_DIR, ensure_project_dirs
 
 
 def _save_line(df: pd.DataFrame, y: str, title: str, ylabel: str, filename: str) -> None:
@@ -27,8 +27,8 @@ def _save_line(df: pd.DataFrame, y: str, title: str, ylabel: str, filename: str)
 
 def generate_clustering_figures() -> None:
     ensure_project_dirs()
-    experiments = pd.read_csv(REPORTS_DIR / "clustering_experiments.csv")
-    segments = pd.read_csv(REPORTS_DIR / "segment_summary.csv")
+    experiments = pd.read_csv(REPORTS_DATA_DIR / "clustering_experiments.csv")
+    segments = pd.read_csv(REPORTS_DATA_DIR / "segment_summary.csv")
     features = pd.read_csv(DATA_PROCESSED / "customer_features.csv")
     customer_segments = pd.read_csv(DATA_PROCESSED / "customer_segments.csv")
     x_scaled = np.load(MODELS_DIR / "customer_feature_matrix_scaled.npy")

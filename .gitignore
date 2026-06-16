@@ -161,6 +161,8 @@ Thumbs.db
 *.7z
 outputs/
 /mlruns/
+reports/mlruns/
+reports/mlflow.db
 
 # Private workspace (local only, not for GitHub)
 .workspace/

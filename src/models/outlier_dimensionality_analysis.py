@@ -15,7 +15,7 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-from src.config import DATA_PROCESSED, FIGURES_DIR, RANDOM_STATE, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, FIGURES_DIR, RANDOM_STATE, REPORTS_DATA_DIR, REPORTS_PHASES_DIR, ensure_project_dirs
 from src.models.clustering import get_feature_columns
 
 
@@ -334,7 +334,7 @@ Se o projeto fosse evoluir para uma proxima versao, eu priorizaria PCA preservan
 - `reports/figures/dimensionality_variant_silhouette_comparison.png`
 - `reports/figures/dimensionality_variant_davies_comparison.png`
 """
-    (REPORTS_DIR / "08_outliers_dimensionality.md").write_text(report, encoding="utf-8")
+    (REPORTS_PHASES_DIR / "08_outliers_dimensionality.md").write_text(report, encoding="utf-8")
 
 
 def main() -> None:
@@ -359,9 +359,9 @@ def main() -> None:
         outlier_cluster_summary["outliers"] / outlier_cluster_summary["customers"] * 100
     )
 
-    diagnostics.to_csv(REPORTS_DIR / "outlier_diagnostics.csv", index=False)
-    outlier_summary.to_csv(REPORTS_DIR / "outlier_summary.csv", index=False)
-    outlier_cluster_summary.to_csv(REPORTS_DIR / "outlier_by_current_cluster.csv", index=False)
+    diagnostics.to_csv(REPORTS_DATA_DIR / "outlier_diagnostics.csv", index=False)
+    outlier_summary.to_csv(REPORTS_DATA_DIR / "outlier_summary.csv", index=False)
+    outlier_cluster_summary.to_csv(REPORTS_DATA_DIR / "outlier_by_current_cluster.csv", index=False)
     _plot_outlier_figures(features, diagnostics, segments, outlier_summary)
     _plot_pca_diagnostics(features, feature_columns)
 
@@ -382,8 +382,8 @@ def main() -> None:
 
     experiment_summary = pd.DataFrame(result_rows)
     experiment_details = pd.concat(detail_frames, ignore_index=True)
-    experiment_summary.to_csv(REPORTS_DIR / "dimensionality_experiment_summary.csv", index=False)
-    experiment_details.to_csv(REPORTS_DIR / "dimensionality_experiment_details.csv", index=False)
+    experiment_summary.to_csv(REPORTS_DATA_DIR / "dimensionality_experiment_summary.csv", index=False)
+    experiment_details.to_csv(REPORTS_DATA_DIR / "dimensionality_experiment_details.csv", index=False)
     _plot_experiment_comparison(experiment_summary)
     write_report(outlier_summary, outlier_cluster_summary, experiment_summary, experiment_details)
 
