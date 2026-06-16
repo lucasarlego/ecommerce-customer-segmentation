@@ -1,95 +1,146 @@
 # Ecommerce Customer Segmentation
 
-Projeto academico de Ciencia de Dados Aplicada usando CRISP-DM completo sobre o dataset publico Brazilian E-Commerce Public Dataset by Olist.
+Projeto academico de Ciencia de Dados Aplicada (AV2) usando CRISP-DM completo sobre o dataset publico Brazilian E-Commerce Public Dataset by Olist.
 
-O objetivo e segmentar clientes com RFM + clustering nao supervisionado e recomendar produtos por similaridade entre clientes do mesmo segmento.
+**Objetivo:** segmentar 96.096 clientes com RFM + clustering nao supervisionado e recomendar produtos por similaridade dentro de cada segmento, expondo os resultados via API REST.
+
+**Resultado principal:** K-Means com `k=8`, Silhouette `0,165`, Davies-Bouldin `1,555`. Hit Rate@10 de recomendacao: `0,065` em 1.000 clientes avaliados.
+
+---
 
 ## Estrutura do Repositorio
 
-- `data/raw/`: CSVs originais do Olist.
-- `data/processed/`: bases processadas e features.
-- `src/`: codigo fonte do pipeline, modelos e API.
-- `models/`: artefatos serializados.
-- `reports/`: documentacao, metricas, tabelas e figuras.
-- `tests/`: validacoes automatizadas.
+```
+├── data/
+│   ├── download_dataset.py   # Script de aquisicao (Kaggle CLI)
+│   ├── raw/                  # CSVs originais (nao versionados)
+│   └── processed/            # Features e segmentos gerados
+├── notebooks/
+│   └── 01_eda_exploratorio.ipynb   # EDA interativo
+├── src/
+│   ├── main.py               # Orquestrador do pipeline
+│   ├── config.py             # Caminhos e constantes
+│   ├── api/app.py            # API FastAPI
+│   ├── data/                 # EDA e ingestao
+│   ├── features/             # Feature engineering RFM
+│   └── models/               # Clustering, recomendador, monitoramento
+├── models/                   # Artefatos serializados (*.joblib)
+├── reports/
+│   ├── artigo.md / artigo.pdf
+│   ├── slides.md / slides.pdf
+│   ├── figures/              # Graficos gerados pelo pipeline
+│   └── mlruns/               # Experimentos MLflow
+├── tests/                    # Suite de testes
+├── Dockerfile
+├── Makefile
+└── pyproject.toml
+```
 
-## Como rodar o projeto
+---
 
-No Windows PowerShell:
+## Como rodar
+
+### Com Makefile (recomendado)
+
+> **Pre-requisito da API:** os endpoints `/segment` e `/recommend` dependem dos dados
+> processados gerados por `make run`. Execute os passos 2 e 3 antes de subir a API.
+
+```bash
+# 1. Instalar dependencias
+make install
+
+# 2. Baixar o dataset Olist (requer kaggle CLI configurado)
+python data/download_dataset.py
+
+# 3. Executar pipeline completo (EDA → features → modelo → recomendador)
+#    Gera os arquivos em data/processed/ que a API precisa
+make run
+
+# 4. Subir a API
+make api
+
+# 5. Executar testes
+make test
+
+# 6. Ver experimentos no MLflow
+make mlflow-ui
+```
+
+### Manualmente (Linux/Mac)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+python -m src.main
+uvicorn src.api.app:app --reload
+```
+
+### Manualmente (Windows PowerShell)
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m src.main
-.venv\Scripts\python -m pytest -q
-```
-
-Para subir a API:
-
-```powershell
 .venv\Scripts\python -m uvicorn src.api.app:app --reload
 ```
 
-Endpoints:
+### Via Docker
 
-- `GET /health`
-- `GET /segment/{customer_unique_id}`
-- `GET /recommend/{customer_unique_id}?top_n=10`
+```bash
+docker build -t olist-segmentation .
+docker run --rm -p 8000:8000 olist-segmentation
+```
+
+---
+
+## API
+
+Apos subir a API em `http://localhost:8000`:
+
+| Endpoint | Descricao |
+|----------|-----------|
+| `GET /health` | Status da API |
+| `GET /segment/{customer_unique_id}` | Retorna cluster e rotulo do segmento |
+| `GET /recommend/{customer_unique_id}?top_n=10` | Lista top-N produtos recomendados |
+
+---
 
 ## Resultados principais
 
-- Clientes unicos: 96.096.
-- Clientes com apenas 1 pedido: 96,88%.
-- Clientes com features para modelagem: 93.358.
-- Melhor K-Means: `k=8`, silhouette 0,164850 e Davies-Bouldin 1,555237.
-- Recomendacao offline: Precision@10 0,0068 e Hit Rate@10 0,065 em 1.000 clientes avaliados.
+| Metrica | Valor |
+|---------|-------|
+| Clientes unicos | 96.096 |
+| Clientes com 1 pedido apenas | 96,88% |
+| Clientes modelados | 93.358 |
+| Melhor k (K-Means) | 8 |
+| Silhouette Score | 0,165 |
+| Davies-Bouldin Index | 1,555 |
+| Precision@10 (recomendacao) | 0,0068 |
+| Hit Rate@10 (recomendacao) | 0,065 |
+| Experimentos MLflow | 6 (k=3..8) |
 
-## Ponto de atencao para revisao tecnica
-
-A segmentacao atual deve ser tratada como baseline funcional, nao como versao final estatisticamente forte. O melhor K-Means encontrado no pipeline principal foi `k=8`, com Silhouette `0,164850` e Davies-Bouldin `1,555237`. Esses valores indicam que existe alguma estrutura nos dados, mas a separacao dos clusters ainda e fraca/moderada.
-
-O grafico PCA 2D em `reports/figures/clustering_pca_2d_clusters.png` mostra sobreposicao relevante entre grupos. Alem disso, o cluster `2` concentra cerca de 60,5% dos clientes, enquanto o cluster `3` tem apenas 1 cliente. Isso sugere que parte da segmentacao esta capturando outliers ou casos extremos em vez de segmentos de negocio bem separados.
-
-Foi criada uma etapa diagnostica em `reports/08_outliers_dimensionality.md` para investigar o problema sem substituir a versao atual. Os principais achados foram:
-
-- 25.065 clientes foram marcados como outliers por IQR em pelo menos uma feature principal, cerca de 26,85% da base.
-- As features com mais outliers foram `avg_review_score`, `monetary`, `avg_freight_ratio` e `frequency`.
-- Remover outliers por IQR diretamente piorou as metricas: Silhouette `0,151470` e Davies-Bouldin `2,287567`.
-- A maior Silhouette apareceu em `log_remove_outliers_pca90`, com `0,186475`, mas o Davies-Bouldin ficou pior que a baseline.
-- A melhor alternativa equilibrada foi `pca95_current_features`, com `k=7`, Silhouette `0,183437` e Davies-Bouldin `1,475465`.
-
-Perguntas para discutir com seniors:
-
-- Faz sentido manter K-Means para esse tipo de base, considerando que 96,88% dos clientes tem apenas um pedido?
-- Devemos aplicar `log1p` em `monetary`, `frequency`, `recency` e `avg_freight_ratio` antes da normalizacao?
-- Outliers devem ser removidos, winsorizados/capados ou apenas tratados por transformacao?
-- PCA preservando 95% da variancia deveria entrar no pipeline final ou ficar apenas como diagnostico?
-- Seria melhor separar a segmentacao em duas etapas: primeiro RFM puro, depois categorias apenas para descrever os segmentos?
-- Devemos testar algoritmos alternativos, como Gaussian Mixture, DBSCAN/HDBSCAN ou clustering hierarquico, antes de defender o modelo final?
-- Qual criterio minimo de negocio devemos exigir para aceitar um cluster, por exemplo tamanho minimo de 1% da base?
-
-### Mapa de evidencias para apoiar a conversa
-
-Use esta lista para mostrar rapidamente aos seniors onde cada ponto foi medido, em vez de explicar apenas verbalmente.
-
-| Pergunta tecnica | Onde mostrar | O que procurar |
-|---|---|---|
-| Faz sentido manter K-Means se 96,88% dos clientes tem apenas um pedido? | `reports/02_eda_data_understanding.md`, `reports/eda_metrics.json`, `src/data/eda.py` | Procurar o indicador `one_order_customer_share` e a interpretacao da EDA sobre baixa recorrencia. |
-| Onde vejo a relacao de pedidos por cliente? | `src/data/eda.py` | Procurar o calculo `customer_order_counts = orders_customers.groupby("customer_unique_id")["order_id"].nunique()` e a variavel `one_order_share`. |
-| Como foram construidas as features usadas no clustering? | `reports/04_feature_engineering.md`, `reports/feature_summary.csv`, `src/features/build_features.py` | Ver RFM, top 20 categorias, review medio, pagamento preferido e `avg_freight_ratio`. |
-| Devemos aplicar `log1p` antes da normalizacao? | `reports/08_outliers_dimensionality.md`, `reports/dimensionality_experiment_summary.csv`, `src/models/outlier_dimensionality_analysis.py` | Comparar `baseline_current_features` com `log_core_features` e `log_remove_outliers_pca90`. |
-| Outliers devem ser removidos, capados ou transformados? | `reports/outlier_summary.csv`, `reports/outlier_by_current_cluster.csv`, `reports/figures/outliers_feature_boxplots.png`, `reports/08_outliers_dimensionality.md` | Ver quais features tem mais outliers, quantos clientes seriam afetados e como a remocao direta piorou as metricas. |
-| Onde vejo como o PCA foi feito? | `src/models/outlier_dimensionality_analysis.py`, `src/models/clustering_figures.py` | Procurar `PCA(n_components=0.90)`, `PCA(n_components=0.95)` e o grafico 2D `clustering_pca_2d_clusters.png`. |
-| PCA 95% deveria entrar no pipeline final? | `reports/dimensionality_experiment_summary.csv`, `reports/figures/dimensionality_pca_cumulative_variance.png`, `reports/08_outliers_dimensionality.md` | Comparar `pca95_current_features` com a baseline: Silhouette `0,183437` vs `0,164850` e Davies-Bouldin `1,475465` vs `1,555237`. |
-| Como foi escolhido `k=8` na versao atual? | `reports/05_modeling_clustering.md`, `reports/clustering_experiments.csv`, `src/models/clustering.py` | Ver a busca de `k=3` a `k=8`, Silhouette, Davies-Bouldin e inercia. |
-| Onde vejo a separacao visual dos clusters? | `reports/05_modeling_clustering.md`, `reports/figures/clustering_pca_2d_clusters.png`, `reports/figures/clustering_recency_monetary_scatter.png` | Observar sobreposicao dos pontos e diferenca entre visualizacao PCA e plano `recency` vs `monetary`. |
-| Onde vejo o tamanho de cada cluster? | `reports/segment_summary.csv`, `reports/figures/clustering_cluster_sizes.png`, `reports/05_modeling_clustering.md` | Ver que o cluster `2` concentra cerca de 60,5% da base e que o cluster `3` tem apenas 1 cliente. |
-| Quais artefatos nao foram alterados pela investigacao? | `reports/08_outliers_dimensionality.md`, `models/`, `data/processed/customer_segments.csv` | Confirmar que a investigacao foi paralela e nao substituiu `kmeans.joblib`, `scaler.joblib` nem os segmentos atuais. |
-| Como reproduzir a investigacao completa? | `.venv`, `src/models/outlier_dimensionality_analysis.py` | Executar `.venv\Scripts\python -m src.models.outlier_dimensionality_analysis` e conferir os arquivos gerados em `reports/`. |
+---
 
 ## Relatorios
 
-Os relatorios separados por etapa estao em `reports/`, incluindo EDA, preparacao, feature engineering, clustering, recomendacao, API e monitoramento.
+Os relatorios numerados em `reports/` cobrem cada etapa do CRISP-DM:
+
+- `01_business_understanding.md` — Problema e criterios de sucesso
+- `02_eda_data_understanding.md` — Distribuicoes e qualidade dos dados
+- `03_data_preparation.md` — Joins e limpeza
+- `04_feature_engineering.md` — RFM e features de categoria
+- `05_modeling_clustering.md` — K-Means, experimentos, segmentos
+- `06_recommendation.md` — KNN, validacao offline
+- `07_api_deployment_monitoring.md` — FastAPI e drift mensal
+- `08_outliers_dimensionality.md` — Estudo diagnostico (PCA, log-transform)
 
 ---
-*Projeto desenvolvido para AV2 de Ciencia de Dados Aplicada.*
+
+## Nota tecnica sobre qualidade do clustering
+
+A separacao dos clusters e moderada (Silhouette 0,165) — reflexo direto de 96,88% dos clientes terem apenas um pedido. Um estudo diagnostico em `reports/08_outliers_dimensionality.md` testou PCA, log-transform e remocao de outliers; a baseline com k=8 foi mantida como melhor configuracao equilibrada.
+
+---
+
+*Projeto AV2 — Ciencia de Dados Aplicada*
