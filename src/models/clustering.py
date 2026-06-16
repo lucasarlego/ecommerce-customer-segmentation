@@ -10,7 +10,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-from src.config import DATA_PROCESSED, MODELS_DIR, RANDOM_STATE, REPORTS_DIR, ensure_project_dirs
+from src.config import DATA_PROCESSED, MLFLOW_TRACKING_URI, MODELS_DIR, RANDOM_STATE, REPORTS_DIR, ensure_project_dirs
 
 
 ID_COLUMNS = {"customer_unique_id", "customer_state", "preferred_payment_type"}
@@ -35,7 +35,7 @@ def _try_mlflow_log(k: int, metrics: dict[str, float], artifacts: list[Path]) ->
     try:
         import mlflow
 
-        mlflow.set_tracking_uri((REPORTS_DIR / "mlruns").as_uri())
+        mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
         mlflow.set_experiment("olist_customer_clustering")
         with mlflow.start_run(run_name=f"kmeans_k_{k}"):
             mlflow.log_param("model", "KMeans")
@@ -143,6 +143,8 @@ def train_clustering() -> dict[str, object]:
     joblib.dump(feature_columns, MODELS_DIR / "feature_columns.joblib")
     joblib.dump(label_map, MODELS_DIR / "segment_labels.joblib")
 
+    _register_best_model(best_model, scaler, best_k, best_score)
+
     metrics_out = {
         "best_k": best_k,
         "best_silhouette_score": best_score,
@@ -153,6 +155,28 @@ def train_clustering() -> dict[str, object]:
     (REPORTS_DIR / "clustering_metrics.json").write_text(json.dumps(metrics_out, indent=2), encoding="utf-8")
     write_clustering_report(metrics_out, segment_summary, results_df)
     return metrics_out
+
+
+def _register_best_model(model: KMeans, scaler: StandardScaler, k: int, silhouette: float) -> None:
+    try:
+        import mlflow
+        import mlflow.sklearn
+
+        mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+        mlflow.set_experiment("olist_customer_clustering")
+        with mlflow.start_run(run_name=f"best_model_k_{k}"):
+            mlflow.log_param("model", "KMeans")
+            mlflow.log_param("k", k)
+            mlflow.log_metric("silhouette_score", silhouette)
+            mlflow.sklearn.log_model(
+                model,
+                artifact_path="kmeans",
+                registered_model_name="olist-kmeans",
+            )
+    except Exception as exc:
+        fallback = REPORTS_DIR / "mlflow_fallback.log"
+        with fallback.open("a", encoding="utf-8") as fp:
+            fp.write(f"register_error={type(exc).__name__}: {exc}\n")
 
 
 def write_clustering_report(metrics: dict[str, object], segment_summary: pd.DataFrame, results_df: pd.DataFrame) -> None:
