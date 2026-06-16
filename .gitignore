@@ -160,8 +160,10 @@ Thumbs.db
 *.gz
 *.7z
 outputs/
-mlruns/
+/mlruns/
 
+# Private workspace (local only, not for GitHub)
+.workspace/
 
 # Documentation
 Projeto AV2 - Guia de Desenvolvimento.pdf
